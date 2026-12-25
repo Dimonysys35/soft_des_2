@@ -1,0 +1,25 @@
+@startuml
+!include <C4/C4_Component>
+title C3. Components — контейнер «Web-приложение»
+Container_Boundary(web, "Web-приложение [React, TypeScript]") {
+  Component(router, "Навигация", "React Router", "Страницы по ролям")
+  Component(auth, "Сеанс", "", "Вход, обновление токенов")
+  Component(catalog, "Каталог", "", "Поиск и карточка рецепта")
+  Component(editor, "Мои рецепты", "", "Черновики и редактор")
+  Component(social, "Реакции", "", "Избранное, оценки, комментарии, жалобы")
+  Component(console, "Консоль модератора", "", "Очередь и решения")
+  Component(client, "Клиент API", "", "Запросы и обработка ошибок")
+}
+Container(api, "API-приложение", "Node.js, NestJS")
+Rel(router, auth, "Проверяет роль")
+Rel(router, catalog, "Открывает")
+Rel(router, editor, "Открывает")
+Rel(router, console, "Открывает")
+Rel(catalog, social, "Встраивает")
+Rel(auth, client, "Использует")
+Rel(catalog, client, "Использует")
+Rel(editor, client, "Использует")
+Rel(social, client, "Использует")
+Rel(console, client, "Использует")
+Rel(client, api, "Вызывает", "HTTPS, REST/JSON")
+@enduml

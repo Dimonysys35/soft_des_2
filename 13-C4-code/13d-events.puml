@@ -1,0 +1,100 @@
+@startuml
+allowmixing
+title C4 (код). Контейнер «API-приложение» — «Доставка событий», «Поиск», «Уведомления»
+skinparam nodesep 35
+skinparam ranksep 65
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+hide empty members
+database "Основная БД\n<<container>>" as db
+package "Контейнер: API-приложение [Node.js + NestJS]" as C #EEF5FF {
+  package "Компонент «Доставка событий»" {
+    interface EventOutbox <<port in>> {
+      +add(event)
+    }
+    class PostgresOutbox <<adapter>>
+    class OutboxWorker {
+      +deliverPending()
+    }
+    interface OutboxReader <<port out>> {
+      +nextBatch()
+      +markDelivered(id)
+    }
+    class PostgresOutboxReader <<adapter>>
+    interface EventHandler <<interface>> {
+      +handle(event)
+    }
+  }
+  package "Компонент «Поиск»" {
+    class SearchController
+    class SearchIndexUpdater
+    class SearchService
+    interface SearchIndex <<port out>> {
+      +upsert(document)
+      +remove(recipeId)
+      +find(query)
+    }
+    class ElasticsearchIndex <<adapter>>
+  }
+  package "Компонент «Уведомления»" {
+    class DecisionNotifier
+    class NotificationSender {
+      +sendPending()
+    }
+    class Notification {
+      -eventId: Id
+      -recipientId: Id
+      -status: DeliveryStatus
+      -attempts: int
+      -nextAttemptAt: DateTime
+      +markSent()
+      +scheduleRetry()
+    }
+    interface NotificationRepository <<port out>> {
+      +addIfAbsent(notification)
+      +nextBatch()
+      +save(notification)
+    }
+    class PostgresNotificationRepository <<adapter>>
+    interface Mailer <<port out>> {
+      +send(message)
+    }
+    class SmtpMailer <<adapter>>
+  }
+  package "Компонент «Рецепты»" {
+    interface RecipeQueries <<port in>>
+  }
+  package "Компонент «Учётные записи»" {
+    interface UserDirectory <<port in>> {
+      +emailOf(userId)
+    }
+  }
+}
+database "Поисковый движок\n<<container>>" as es
+cloud "Почтовый шлюз\n<<external>>" as mail
+
+PostgresOutbox ..|> EventOutbox
+PostgresOutbox ..> db : SQL
+OutboxWorker --> OutboxReader
+OutboxWorker --> "0..*" EventHandler
+PostgresOutboxReader ..|> OutboxReader
+PostgresOutboxReader ..> db : SQL
+SearchIndexUpdater ..|> EventHandler
+DecisionNotifier ..|> EventHandler
+SearchController --> SearchService
+SearchService --> SearchIndex
+SearchIndexUpdater --> SearchIndex
+ElasticsearchIndex ..|> SearchIndex
+ElasticsearchIndex ..> es : REST
+SearchIndexUpdater --> RecipeQueries
+DecisionNotifier --> NotificationRepository
+DecisionNotifier ..> Notification
+NotificationSender --> NotificationRepository
+NotificationSender --> UserDirectory
+NotificationSender --> Mailer
+PostgresNotificationRepository ..|> NotificationRepository
+PostgresNotificationRepository ..> db : SQL
+SmtpMailer ..|> Mailer
+SmtpMailer ..> mail : SMTP
+@enduml

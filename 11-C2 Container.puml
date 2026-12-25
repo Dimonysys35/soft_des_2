@@ -1,0 +1,23 @@
+@startuml
+!include <C4/C4_Container>
+title C2. Containers — Платформа кулинарных рецептов
+Person(guest, "Гость")
+Person(user, "Пользователь")
+Person(mod, "Модератор")
+System_Boundary(p, "Платформа кулинарных рецептов") {
+  Container(web, "Web-приложение", "React, TypeScript", "Интерфейс всех ролей")
+  Container(api, "API-приложение", "Node.js, NestJS", "Бизнес-логика, модульный монолит, обработчик outbox")
+  ContainerDb(db, "Основная БД", "PostgreSQL", "Все данные системы и outbox")
+  ContainerDb(es, "Поисковый движок", "Elasticsearch", "Индекс опубликованных рецептов")
+}
+System_Ext(mail, "Почтовый шлюз")
+System_Ext(files, "Объектное хранилище", "S3-совместимое")
+Rel(guest, web, "Использует", "HTTPS")
+Rel(user, web, "Использует", "HTTPS")
+Rel(mod, web, "Использует", "HTTPS")
+Rel(web, api, "Вызывает", "HTTPS, REST/JSON")
+Rel(api, db, "Читает и пишет", "SQL/TCP")
+Rel(api, es, "Индексирует и ищет", "HTTPS, REST")
+Rel(api, mail, "Отправляет письма", "SMTP")
+Rel(api, files, "Загружает и читает фото", "S3 API")
+@enduml

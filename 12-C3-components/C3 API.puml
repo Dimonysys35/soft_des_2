@@ -1,0 +1,51 @@
+@startuml
+!include <C4/C4_Component>
+title C3. Components — контейнер «API-приложение»
+Container(web, "Web-приложение", "React")
+Container_Boundary(api, "API-приложение [Node.js, NestJS]") {
+  Component(identity, "Учётные записи", "", "Регистрация, вход, роли")
+  Component(feedback, "Отзывы и избранное", "", "Оценки, комментарии, избранное")
+  Component(moder, "Модерация", "", "Очередь, жалобы, решения, журнал")
+  Component(recipes, "Рецепты", "", "Жизненный цикл рецепта")
+  Component(dict, "Справочники", "", "Ингредиенты, категории")
+  Component(check, "Автопроверка", "", "Формальные правила контента")
+  Component(events, "Доставка событий", "", "Передаёт события outbox подписчикам")
+  Component(search, "Поиск", "", "Индексация и поисковые запросы")
+  Component(notify, "Уведомления", "", "Письма о решениях")
+}
+ContainerDb(db, "Основная БД", "PostgreSQL", "У каждого компонента свои таблицы")
+ContainerDb(es, "Поисковый движок", "Elasticsearch")
+System_Ext(files, "Объектное хранилище", "S3")
+System_Ext(mail, "Почтовый шлюз", "SMTP")
+
+Rel(web, identity, "Вход и регистрация", "REST")
+Rel(web, feedback, "Реакции", "REST")
+Rel(web, moder, "Жалобы и решения", "REST")
+Rel(web, recipes, "Рецепты", "REST")
+Rel(web, dict, "Справочники", "REST")
+Rel(web, search, "Поиск", "REST")
+
+Rel(moder, recipes, "Получает рецепт, передаёт решение")
+Rel(feedback, recipes, "Проверяет, что рецепт опубликован")
+Rel(recipes, dict, "Проверяет ингредиенты")
+Rel(recipes, check, "Запрашивает проверку")
+Rel(recipes, events, "Публикует события")
+Rel(moder, events, "Публикует события")
+Rel(events, moder, "Рецепт принят, рецепт удалён")
+Rel(events, search, "Обновить индекс")
+Rel(events, notify, "Решение принято")
+Rel(search, recipes, "Читает рецепт")
+
+Rel(search, es, "Индекс и запросы", "REST")
+Rel(recipes, files, "Фото", "S3 API")
+Rel(notify, mail, "Письма", "SMTP")
+Rel(notify, identity, "Узнаёт email")
+
+Rel(identity, db, "SQL")
+Rel(feedback, db, "SQL")
+Rel(moder, db, "SQL")
+Rel(recipes, db, "SQL")
+Rel(dict, db, "SQL")
+Rel(events, db, "Читает outbox", "SQL")
+Rel(notify, db, "Очередь писем", "SQL")
+@enduml

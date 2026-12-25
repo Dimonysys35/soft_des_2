@@ -1,0 +1,37 @@
+@startuml
+left to right direction
+skinparam packageStyle rectangle
+skinparam shadowing false
+actor "Гость" as G
+actor "Пользователь" as U
+actor "Модератор" as M
+actor "Почтовый шлюз" as Mail <<system>>
+G <|-- U
+rectangle "Платформа кулинарных рецептов" {
+  usecase "Найти рецепт" as Search
+  usecase "Просмотреть рецепт" as View
+  usecase "Зарегистрироваться\nи войти" as Auth
+  usecase "Подать рецепт\nна модерацию" as Submit
+  usecase "Управлять своими\nрецептами" as Own
+  usecase "Сохранить в избранное" as Fav
+  usecase "Оценить и\nпрокомментировать" as Rate
+  usecase "Подать жалобу" as Report
+  usecase "Модерировать рецепт" as Mod
+  usecase "Рассмотреть жалобу" as Rev
+}
+G -- Search
+G -- View
+G -- Auth
+U -- Submit
+U -- Own
+U -- Fav
+U -- Rate
+U -- Report
+Fav ..> View : <<extend>>
+Rate ..> View : <<extend>>
+Report ..> View : <<extend>>
+Mod -- M
+Rev -- M
+Mod -- Mail
+Rev -- Mail
+@enduml
